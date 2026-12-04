@@ -1,5 +1,5 @@
 // 앱 화면 파일만 저장해 두고, 번역 요청(구글 API)은 저장하지 않습니다.
-const CACHE = "tongyeok-v4";
+const CACHE = "tongyeok-v5";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

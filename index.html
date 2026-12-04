@@ -170,12 +170,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </div></main>
 
 <dialog id="dlg"><form class="dlg" method="dialog" id="setForm">
-  <h2>설정 <span class="small">· 버전 4</span></h2>
+  <h2>설정 <span class="small">· 버전 5</span></h2>
   <button class="btn" id="updBtn" type="button">새 버전 받기</button>
   <p class="small" style="margin:0">번역은 구글 Gemini API의 무료 사용량으로 동작합니다. API 키는 이 기기에만 저장되고, 번역할 때 구글에만 보내집니다.</p>
   <ol>
     <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 에 구글 계정으로 들어갑니다.</li>
-    <li>"API 키 만들기"를 눌러 키를 만들고 복사합니다.</li>
+    <li>"API 키 만들기"를 눌러 키를 만들고 복사합니다. 무료로 쓰려면 <b>결제가 연결되지 않은 프로젝트</b>(새 프로젝트)에서 만드세요.</li>
     <li>아래 칸에 붙여넣고 저장합니다.</li>
   </ol>
   <input type="password" id="keyIn" placeholder="API 키 붙여넣기" autocomplete="off">
@@ -247,12 +247,13 @@ async function askWith(k,prompt){
     if(!m){cands=cands||await listModels(k);m=cands.find(x=>!tried.has(x));if(!m)break}
     tried.add(m);
     try{const r=await callModel(k,m,prompt);if(m!==model){model=m;put("gmodel",m)}return r}
-    catch(e){last=e;if(e.code==="net"||keyErr(e))throw e;m=""}
+    catch(e){last=e;if(e.code==="net"||e.code===402||keyErr(e))throw e;m=""}
   }
   throw last||{code:"nomodel"};
 }
 function errMsg(e){const c=e&&e.code;let t;
   if(keyErr(e))t="API 키가 맞지 않아요. 설정에서 키를 다시 붙여넣어 주세요.";
+  else if(c===402)return "이 API 키는 '결제(유료)'가 연결된 프로젝트에서 만든 키라서, 충전 잔액이 없으면 동작하지 않아요. AI Studio에서 결제가 연결되지 않은 새 프로젝트로 키를 새로 만들어 설정에 넣어 주세요. (무료 사용량은 결제가 없는 프로젝트에서만 적용됩니다)";
   else if(c===429)t="무료 사용량 한도에 걸렸어요. 1분쯤 뒤에 다시 해 보세요. (하루 한도라면 내일 풀립니다)";
   else if(c==="nokey")t="먼저 설정에서 Gemini API 키를 넣어 주세요.";
   else if(c==="nomodel")t="이 키로 쓸 수 있는 Gemini 모델을 찾지 못했어요.";
