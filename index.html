@@ -170,7 +170,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </div></main>
 
 <dialog id="dlg"><form class="dlg" method="dialog" id="setForm">
-  <h2>설정 <span class="small">· 버전 3</span></h2>
+  <h2>설정 <span class="small">· 버전 4</span></h2>
+  <button class="btn" id="updBtn" type="button">새 버전 받기</button>
   <p class="small" style="margin:0">번역은 구글 Gemini API의 무료 사용량으로 동작합니다. API 키는 이 기기에만 저장되고, 번역할 때 구글에만 보내집니다.</p>
   <ol>
     <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 에 구글 계정으로 들어갑니다.</li>
@@ -396,6 +397,12 @@ $("keySave").onclick=async()=>{
     key=k;put("gkey",k);$("keyStat").textContent="연결됐어요 · 시험 번역: "+(r.t||"OK")+" · 모델: "+model;warn("");setTimeout(()=>$("dlg").close(),1500)}
   catch(e){$("keyStat").textContent=errMsg(e)}
   $("keySave").disabled=false;
+};
+$("updBtn").onclick=async()=>{
+  $("updBtn").textContent="받는 중…";$("updBtn").disabled=true;
+  try{if("serviceWorker" in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}
+  try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+  location.replace(location.pathname+"?v="+Date.now());
 };
 $("keyDel").onclick=()=>{key="";model="";put("gkey",null);put("gmodel",null);$("keyIn").value="";$("keyStat").textContent="키를 지웠어요."};
 if(!key)setTimeout(()=>$("setBtn").click(),300);
