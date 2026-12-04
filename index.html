@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00463c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="통역 노트">
+<title>통역 노트</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#11201d;--mut:#5b6b67;--line:#dfe6e3;--g:#00463c;--g2:#e6f5c8;--g2i:#0f2b12;--c:#ff6f59;--card:#f6f8f7}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1514;--ink:#e8efec;--mut:#9fb0ab;--line:#24302d;--g2:#1f3a2a;--g2i:#e6f5c8;--card:#151e1c}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.wrap{max-width:1000px;margin:0 auto}
+header{background:var(--g);color:#fff;padding-top:calc(env(safe-area-inset-top) + 16px)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0;flex:1}
+.hbtn{font:500 14px inherit;font-family:inherit;background:#0b5a4e;color:#fff;border:1px solid #2f6d62;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.hbtn.hi{background:#e6f5c8;color:#00463c;border-color:#e6f5c8}
+.langs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.langs label{font-size:14px;color:#cfe3dc}
+select{font:16px inherit;font-family:inherit;padding:8px 10px;border-radius:10px;border:1px solid #2f6d62;background:#0b5a4e;color:#fff;min-height:42px}
+nav{display:flex;gap:2px}
+nav button{flex:1;font:500 15px inherit;font-family:inherit;border:0;background:transparent;color:#cfe3dc;padding:12px 6px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+main{padding-block:16px calc(env(safe-area-inset-bottom) + 24px)}
+.note{font-size:14px;color:var(--mut);margin:0 0 12px}
+.warn{background:#fff1ee;color:#8a2a1b;padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:12px}
+@media(prefers-color-scheme:dark){.warn{background:#3a1f1a;color:#ffc9bd}}
+.log{display:flex;flex-direction:column;gap:10px;min-height:200px;max-height:52vh;overflow-y:auto;padding:2px 2px 8px}
+#lLog:empty::before{content:"아래에서 말할 사람의 버튼을 누르고 말하세요. 말이 끝나면 번역해서 읽어 줍니다.";color:var(--mut);border:2px dashed var(--line);border-radius:14px;padding:36px 18px;text-align:center;margin:auto 0}
+#cLog:empty::before{content:"주고받은 메시지가 여기에 쌓입니다. 아래 ①에 상대방 메시지를 붙여넣고 시작하세요.";color:var(--mut);border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center;margin:auto 0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pair.live{border-color:var(--c)}
+.pair>div{padding:10px 14px}
+.src{background:var(--card)}
+.dst{background:var(--g2);color:var(--g2i)}
+.tag{font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.dst .tag,.ai .tag{color:inherit;opacity:.75}
+.txt{font-size:17px;overflow-wrap:anywhere}
+.dst .txt{font-weight:600}
+.pron{font-size:14px;opacity:.8;margin-top:4px;overflow-wrap:anywhere}
+.mini{border:0;background:transparent;color:inherit;cursor:pointer;font:13px inherit;font-family:inherit;padding:6px 8px;border-radius:8px;min-height:34px;text-decoration:underline}
+.talk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:18px;padding:16px 8px;cursor:pointer;font:600 16px inherit;font-family:inherit;min-height:110px;justify-content:center}
+.tb svg{width:34px;height:34px}
+.tb small{font-weight:400;font-size:13px;opacity:.85}
+.tb.me{background:var(--g);color:#fff}
+.tb.them{background:var(--g2);color:var(--g2i);border:1px solid var(--line)}
+.tb.on{background:var(--c);color:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,111,89,.5)}100%{box-shadow:0 0 0 16px transparent}}
+@media(prefers-reduced-motion:reduce){.tb.on{animation:none}}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--g)}
+.btn{font:500 16px inherit;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--g);color:#fff;border-color:var(--g)}
+.btn:disabled{opacity:.5}
+.btn.rec{background:var(--c);color:#fff;border-color:var(--c)}
+textarea,input[type=password],input[type=text]{width:100%;font:16px/1.5 inherit;font-family:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;min-height:110px}
+.tgrid,.compose{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.out{background:var(--g2);color:var(--g2i);border-radius:12px;padding:14px;min-height:110px}
+.out .txt{font-size:19px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.box{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.box label{font-weight:700;font-size:15px}
+.box .row{margin-top:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:14px inherit;font-family:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.msg{max-width:85%;border-radius:16px;padding:10px 14px}
+.me{align-self:flex-end;background:var(--card);border:1px solid var(--line)}
+.ai{align-self:flex-start;background:var(--g2);color:var(--g2i)}
+.ko{font-size:14px;opacity:.85}
+.msg .txt{font-weight:600;margin:2px 0}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(520px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:22px}
+.dlg ol{margin:0;padding-left:20px;font-size:15px}
+.dlg a{color:var(--g);font-weight:600}
+@media(prefers-color-scheme:dark){.dlg a{color:#b7e08a}}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:640px){.pair,.tgrid,.compose{grid-template-columns:minmax(0,1fr)}.msg{max-width:94%}.log{max-height:46vh}}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <div class="top">
+    <h1>통역 노트</h1>
+    <button class="hbtn hi" id="instBtn" hidden>앱 설치</button>
+    <button class="hbtn" id="setBtn">설정</button>
+  </div>
+  <div class="langs">
+    <label for="lang">상대 언어</label>
+    <select id="lang"></select>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-p="listen" aria-selected="true">대화 통역</button>
+    <button role="tab" data-p="text" aria-selected="false">문장 번역</button>
+    <button role="tab" data-p="chat" aria-selected="false">답장 도우미</button>
+  </nav>
+</div></header>
+
+<main class="pad"><div class="wrap">
+  <div id="warn" class="warn" hidden></div>
+
+  <section id="p-listen">
+    <div class="log" id="lLog"></div>
+    <div class="talk">
+      <button class="tb me" id="bMe"><span class="ic"></span>내가 말하기<small>한국어</small></button>
+      <button class="tb them" id="bThem"><span class="ic"></span>상대가 말하기<small id="themName">영어</small></button>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="lSpeak" checked> 번역 읽어주기</label>
+      <label class="chk"><input type="checkbox" id="lCont"> 계속 듣기 (영상·강의용)</label>
+      <button class="btn" id="lClear">기록 지우기</button>
+    </div>
+  </section>
+
+  <section id="p-text" hidden>
+    <div class="tgrid">
+      <div>
+        <textarea id="tIn" placeholder="번역할 문장을 입력하세요. 한국어는 상대 언어로, 다른 언어는 한국어로 번역합니다."></textarea>
+        <div class="row">
+          <button class="btn pri" id="tGo">번역하기</button>
+          <button class="btn" id="tMic">말로 입력 (한국어)</button>
+          <button class="btn" id="tClr">지우기</button>
+        </div>
+      </div>
+      <div class="out">
+        <div class="tag"><span id="tLang">번역 결과</span></div>
+        <div class="txt" id="tTxt">왼쪽 문장을 번역하면 여기에 나옵니다.</div>
+        <div class="pron" id="tPron"></div>
+        <div class="pron" id="tAlt"></div>
+        <div class="row"><button class="btn" id="tRead">읽어주기</button><button class="btn" id="tCopy">복사</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-chat" hidden>
+    <div class="log" id="cLog"></div>
+    <div class="compose">
+      <div class="box">
+        <label for="cThem">① 상대방 메시지 (원문)</label>
+        <textarea id="cThem" placeholder="받은 메시지를 붙여넣으세요"></textarea>
+        <div class="row"><button class="btn pri" id="cTr">한국어로 번역</button></div>
+      </div>
+      <div class="box">
+        <label for="cMe">② 내 답변 (한국어)</label>
+        <textarea id="cMe" placeholder="하고 싶은 말을 한국어로 쓰세요"></textarea>
+        <div class="chips" id="tone"></div>
+        <div class="row"><button class="btn pri" id="cMk">문장 만들기</button><button class="btn" id="cMic">말로 입력</button></div>
+      </div>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="cSpeak"> 만든 문장 읽어주기</label>
+      <button class="btn" id="cReset">새 대화</button>
+    </div>
+  </section>
+</div></main>
+
+<dialog id="dlg"><form class="dlg" method="dialog" id="setForm">
+  <h2>설정</h2>
+  <p class="small" style="margin:0">번역은 구글 Gemini API의 무료 사용량으로 동작합니다. API 키는 이 기기에만 저장되고, 번역할 때 구글에만 보내집니다.</p>
+  <ol>
+    <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 에 구글 계정으로 들어갑니다.</li>
+    <li>"API 키 만들기"를 눌러 키를 만들고 복사합니다.</li>
+    <li>아래 칸에 붙여넣고 저장합니다.</li>
+  </ol>
+  <input type="password" id="keyIn" placeholder="API 키 붙여넣기" autocomplete="off">
+  <div class="small" id="keyStat"></div>
+  <div class="row" style="margin:0">
+    <button class="btn pri" id="keySave" type="button">저장하고 확인</button>
+    <button class="btn" id="keyDel" type="button">키 지우기</button>
+    <button class="btn" value="close">닫기</button>
+  </div>
+  <p class="small" style="margin:0">무료 사용량에는 하루·분당 횟수 제한이 있고, 무료 사용분의 입력 내용은 구글 서비스 개선에 쓰일 수 있습니다. 민감한 내용은 넣지 마세요.</p>
+</form></dialog>
+
+<script>
+{
+const LANGS=[["en","영어","English","en-US"],["ja","일본어","Japanese","ja-JP"],["zh","중국어","Chinese (Simplified)","zh-CN"],["es","스페인어","Spanish","es-ES"],["fr","프랑스어","French","fr-FR"],["de","독일어","German","de-DE"],["vi","베트남어","Vietnamese","vi-VN"],["th","태국어","Thai","th-TH"],["ru","러시아어","Russian","ru-RU"],["it","이탈리아어","Italian","it-IT"],["id","인도네시아어","Indonesian","id-ID"]];
+const TONES=[["natural","자연스럽게","natural and friendly, like a normal message"],["polite","정중하게","polite and professional"],["casual","친근하게","casual, like texting a close friend"],["short","짧게","as short and simple as possible"]];
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
+const put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+
+let lang=get("lang","en"),tone="natural",key=get("gkey",""),model=get("gmodel","");
+let hist=[];try{hist=JSON.parse(get("hist","[]"))}catch(e){hist=[]}
+const L=()=>LANGS.find(x=>x[0]===lang)||LANGS[0];
+function warn(t){$("warn").textContent=t||"";$("warn").hidden=!t}
+
+/* ---------- 언어, 탭 ---------- */
+$("lang").innerHTML=LANGS.map(x=>`<option value="${x[0]}">${x[1]} · ${x[2]}</option>`).join("");
+$("lang").value=lang;$("themName").textContent=L()[1];
+$("lang").onchange=e=>{lang=e.target.value;put("lang",lang);$("themName").textContent=L()[1]};
+for(const b of document.querySelectorAll(".tb .ic"))b.innerHTML=MIC;
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;stopRec();
+  for(const x of document.querySelectorAll("nav button"))x.setAttribute("aria-selected",x===b);
+  for(const p of ["listen","text","chat"])$("p-"+p).hidden=p!==b.dataset.p};
+
+/* ---------- Gemini ---------- */
+const API="https://generativelanguage.googleapis.com/v1beta";
+async function pickModel(k){
+  const r=await fetch(API+"/models?pageSize=1000",{headers:{"x-goog-api-key":k}});
+  if(!r.ok)throw {code:r.status};
+  const list=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/",""));
+  const ok=n=>!/image|tts|audio|live|embed|vision|thinking|exp/.test(n);
+  const ver=n=>parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1]||0);
+  const score=n=>ver(n)*10-(/preview/.test(n)?100:0)-(/-\d{2,}/.test(n.replace(/gemini-\d+(\.\d+)?/,""))?1:0);
+  for(const pat of [/flash-lite/,/flash/]){const c=list.filter(n=>pat.test(n)&&ok(n)).sort((a,b)=>score(b)-score(a));if(c.length)return c[0]}
+  throw {code:"nomodel"};
+}
+function errMsg(e){const c=e&&e.code;
+  if(c===429)return "무료 사용량 한도에 걸렸어요. 1분쯤 뒤에 다시 해 보세요. (하루 한도라면 내일 풀립니다)";
+  if(c===400||c===401||c===403)return "API 키가 맞지 않아요. 설정에서 키를 다시 확인해 주세요.";
+  if(c==="nokey")return "먼저 설정에서 Gemini API 키를 넣어 주세요.";
+  if(c==="nomodel")return "쓸 수 있는 Gemini 모델을 찾지 못했어요.";
+  if(c==="net")return "인터넷 연결을 확인해 주세요.";
+  return "번역 중 문제가 생겼어요. 다시 시도해 주세요.";}
+async function ask(prompt,retry){
+  if(!key)throw {code:"nokey"};
+  if(!model){model=await pickModel(key);put("gmodel",model)}
+  let r;
+  try{r=await fetch(`${API}/models/${model}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})})}
+  catch(e){throw {code:"net"}}
+  if(r.status===404&&!retry){model="";put("gmodel",null);return ask(prompt,true)}
+  if(!r.ok)throw {code:r.status};
+  const j=await r.json();
+  const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("").replace(/^\s*```(json)?|```\s*$/g,"");
+  try{return JSON.parse(t)}catch(e){throw {code:"parse"}}
+}
+function fail(e){warn(errMsg(e));if(e&&e.code==="nokey")$("dlg").showModal()}
+
+/* ---------- 읽어주기 (기기 음성) ---------- */
+function speak(text,code,done){
+  if(!text||!window.speechSynthesis){done&&done();return}
+  const tag=code==="ko"?"ko-KR":(LANGS.find(x=>x[0]===code)||[])[3]||code;
+  const u=new SpeechSynthesisUtterance(text);u.lang=tag;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(tag.toLowerCase().slice(0,2)));if(v)u.voice=v;
+  u.onend=u.onerror=()=>done&&done();
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+
+/* ---------- 음성 인식 (기기) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false,recWho="",recCont=false,onFin=null,onPart=null,onStop=null;
+function startRec(langTag,{cont,fin,part,stop,who}){
+  if(!SR){warn("이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드는 크롬, 아이폰은 사파리에서 열어 주세요.");return}
+  stopRec();if(window.speechSynthesis)speechSynthesis.cancel();
+  rec=new SR();rec.lang=langTag;rec.interimResults=true;rec.continuous=!!cont;
+  recOn=true;recWho=who;recCont=!!cont;onFin=fin;onPart=part;onStop=stop;
+  rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)onFin&&onFin(r[0].transcript.trim());else interim+=r[0].transcript}
+    if(onPart)onPart(interim)};
+  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){recOn=false;warn("마이크 권한이 꺼져 있어요. 브라우저 설정에서 마이크를 허용해 주세요.")}};
+  rec.onend=()=>{if(recOn&&recCont){try{rec.start();return}catch(e){}}const s=onStop;recOn=false;rec=null;paint();s&&s()};
+  try{rec.start()}catch(e){recOn=false}
+  paint();
+}
+function stopRec(){if(rec){recOn=false;try{rec.stop()}catch(e){}}}
+function paint(){
+  $("bMe").classList.toggle("on",recOn&&recWho==="me");$("bThem").classList.toggle("on",recOn&&recWho==="them");
+  $("tMic").classList.toggle("rec",recOn&&recWho==="text");$("tMic").textContent=recOn&&recWho==="text"?"멈추기":"말로 입력 (한국어)";
+  $("cMic").classList.toggle("rec",recOn&&recWho==="chat");$("cMic").textContent=recOn&&recWho==="chat"?"멈추기":"말로 입력";
+}
+
+/* ---------- 대화 통역 ---------- */
+function addPair(src,srcName,dstName){
+  const p=el("div","pair live"),a=el("div","src"),b=el("div","dst");
+  const ta=el("div","tag");ta.append(el("span",null,srcName));const st=el("div","txt",src);a.append(ta,st);
+  const tb=el("div","tag");tb.append(el("span",null,dstName));const dt=el("div","txt","…");b.append(tb,dt);
+  p.append(a,b);$("lLog").append(p);$("lLog").scrollTop=1e9;return {p,st,dt,b,tb};
+}
+async function interpret(text,row,fromKo){
+  const [code,ko,en]=L();row.st.textContent=text;row.dt.textContent="번역 중…";
+  const to=fromKo?en:"Korean";
+  try{
+    const r=await ask(`You are a live interpreter. Translate this spoken ${fromKo?"Korean":en} utterance into natural spoken ${to}. Keep tone and politeness. Fix obvious speech-recognition errors.\nReturn JSON only: {"translation":"...","pron":"${fromKo?"<Hangul pronunciation guide of the translation>":""}"}\nUtterance: ${JSON.stringify(text)}`);
+    row.p.classList.remove("live");row.dt.textContent=r.translation||"";
+    if(r.pron&&fromKo)row.b.append(el("div","pron",r.pron));
+    const tc=fromKo?code:"ko";const again=el("button","mini","다시 듣기");again.onclick=()=>speak(r.translation,tc);row.tb.append(again);
+    return [r.translation,tc];
+  }catch(e){row.p.classList.remove("live");row.dt.textContent="번역 실패";fail(e);return null}
+}
+function talk(who){
+  if(recOn&&recWho===who){stopRec();return}
+  const [code,ko,,tag]=L();const fromKo=who==="me";const cont=$("lCont").checked;
+  let row=null;const queue=[];
+  const newRow=()=>addPair("",fromKo?"한국어":ko,fromKo?ko:"한국어");
+  startRec(fromKo?"ko-KR":tag,{who,cont,
+    part:t=>{if(!t)return;if(!row)row=newRow();row.st.textContent=t;$("lLog").scrollTop=1e9},
+    fin:t=>{if(!t)return;const r=row||newRow();row=null;
+      const p=interpret(t,r,fromKo);
+      if(!cont)p.then(x=>{if(x&&$("lSpeak").checked)speak(x[0],x[1])});},
+    stop:()=>{if(row&&!row.st.textContent.trim())row.p.remove()}});
+}
+$("bMe").onclick=()=>talk("me");$("bThem").onclick=()=>talk("them");
+$("lClear").onclick=()=>{$("lLog").innerHTML=""};
+
+/* ---------- 문장 번역 ---------- */
+let tRes=null;
+$("tGo").onclick=async()=>{
+  const text=$("tIn").value.trim();if(!text)return;const [code,ko,en]=L();
+  $("tGo").disabled=true;$("tTxt").textContent="번역 중…";$("tPron").textContent="";$("tAlt").textContent="";warn("");
+  try{
+    const r=await ask(`Translate the text. If it is Korean, translate into ${en}; otherwise translate into natural Korean. Keep meaning and politeness.\nReturn JSON only: {"target":"ko" or "${code}","translation":"...","pron":"<if target is not Korean: Hangul pronunciation guide; else empty>","alternatives":["<up to 2 other natural phrasings>"],"note_ko":"<one short Korean note on nuance, or empty>"}\nText: ${JSON.stringify(text)}`);
+    tRes={t:r.translation||"",c:r.target==="ko"?"ko":code};
+    $("tLang").textContent=tRes.c==="ko"?"한국어로":ko+"로";$("tTxt").textContent=tRes.t;
+    $("tPron").textContent=r.pron?"발음: "+r.pron:"";
+    const alts=(r.alternatives||[]).filter(Boolean);
+    $("tAlt").textContent=[alts.length?"다른 표현: "+alts.join(" / "):"",r.note_ko||""].filter(Boolean).join(" · ");
+  }catch(e){$("tTxt").textContent="번역하지 못했어요.";fail(e)}
+  $("tGo").disabled=false;
+};
+$("tRead").onclick=()=>tRes&&speak(tRes.t,tRes.c);
+$("tCopy").onclick=()=>{if(!tRes)return;navigator.clipboard.writeText(tRes.t).then(()=>{$("tCopy").textContent="복사됨";setTimeout(()=>$("tCopy").textContent="복사",1500)}).catch(()=>{})};
+$("tClr").onclick=()=>{$("tIn").value="";$("tIn").focus()};
+$("tMic").onclick=()=>{if(recOn&&recWho==="text"){stopRec();return}
+  startRec("ko-KR",{who:"text",cont:true,fin:t=>{const a=$("tIn");a.value=(a.value?a.value+" ":"")+t}})};
+
+/* ---------- 답장 도우미 ---------- */
+$("tone").innerHTML=TONES.map(s=>`<button class="chip" data-s="${s[0]}" aria-pressed="${s[0]===tone}">${s[1]}</button>`).join("");
+$("tone").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;tone=b.dataset.s;for(const c of $("tone").children)c.setAttribute("aria-pressed",c===b)};
+function bubble(who,label){const m=el("div","msg "+(who==="them"?"ai":"me"));m.append(el("div","tag",label));$("cLog").append(m);$("cLog").scrollTop=1e9;return m}
+function acts(m,text,code){const r=el("div","row");r.style.marginTop="2px";
+  const s=el("button","mini","듣기");s.onclick=()=>speak(text,code);
+  const c=el("button","mini","복사");c.onclick=()=>navigator.clipboard.writeText(text).then(()=>{c.textContent="복사됨";setTimeout(()=>c.textContent="복사",1500)}).catch(()=>{});
+  r.append(s,c);m.append(r)}
+function drawThem(h){const m=bubble("them","상대방");m.append(el("div","txt",h.t));if(h.ko)m.append(el("div","ko",h.ko));if(h.note)m.append(el("div","pron","참고: "+h.note));acts(m,h.t,h.lc||lang);return m}
+function drawMe(h){const m=bubble("me","내 답변"+(h.tn?" · "+h.tn:""));m.append(el("div","ko",h.ko||""));m.append(el("div","txt",h.t));
+  if(h.pron)m.append(el("div","pron","발음: "+h.pron));if(h.back)m.append(el("div","pron","뜻 확인: "+h.back));if(h.alt)m.append(el("div","pron","다른 표현: "+h.alt));acts(m,h.t,h.lc||lang);return m}
+const save=()=>put("hist",JSON.stringify(hist.slice(-40)));
+const ctx=()=>hist.slice(-12).map(h=>(h.r==="them"?"Them: ":"Me: ")+h.t).join("\n")||"(no earlier messages)";
+for(const h of hist)h.r==="them"?drawThem(h):drawMe(h);
+$("cTr").onclick=async()=>{
+  const text=$("cThem").value.trim();if(!text)return;const [code,,en]=L();warn("");
+  const m=bubble("them","상대방");m.append(el("div","txt",text));const ko=el("div","ko","번역 중…");m.append(ko);$("cTr").disabled=true;
+  try{
+    const r=await ask(`You help a Korean speaker chat with someone who writes in ${en} (or another language). Translate the other person's new message into natural Korean. Add a very short Korean note only if there is slang, an idiom or a hidden nuance.\nEarlier conversation:\n${ctx()}\nNew message from them: ${JSON.stringify(text)}\nReturn JSON only: {"ko":"<Korean translation>","note_ko":"<short note or empty>","lang":"<ISO 639-1 code of the message language>"}`);
+    m.remove();const h={r:"them",t:text,ko:r.ko||"",note:r.note_ko||"",lc:r.lang||code};hist.push(h);save();drawThem(h);$("cThem").value="";$("cMe").focus();
+  }catch(e){ko.textContent="번역하지 못했어요.";fail(e)}
+  $("cTr").disabled=false;
+};
+$("cMk").onclick=async()=>{
+  const text=$("cMe").value.trim();if(!text)return;const [code,,en]=L();warn("");const tn=TONES.find(x=>x[0]===tone);
+  const m=bubble("me","내 답변 · "+tn[1]);m.append(el("div","ko",text));const out=el("div","txt","문장 만드는 중…");m.append(out);$("cMk").disabled=true;
+  try{
+    const r=await ask(`You help a Korean speaker reply in a chat. They wrote what they want to say in Korean. Write the message they should send in ${en}: fluent, natural, fitting the conversation so far. Tone: ${tn[2]}. Do not add facts they did not say.\nEarlier conversation:\n${ctx()}\nWhat they want to say (Korean): ${JSON.stringify(text)}\nReturn JSON only: {"reply":"<message in ${en}>","back_ko":"<the message translated back into Korean>","pron":"<Hangul pronunciation of the message>","alt":"<one other natural way to say it, or empty>"}`);
+    m.remove();const h={r:"me",t:r.reply||"",ko:text,tn:tn[1],pron:r.pron||"",back:r.back_ko||"",alt:r.alt||"",lc:code};hist.push(h);save();drawMe(h);$("cMe").value="";
+    if($("cSpeak").checked)speak(h.t,code);
+  }catch(e){out.textContent="문장을 만들지 못했어요.";fail(e)}
+  $("cMk").disabled=false;
+};
+for(const [b,btn] of [["cThem","cTr"],["cMe","cMk"]])$(b).onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$(btn).click()}};
+$("cMic").onclick=()=>{if(recOn&&recWho==="chat"){stopRec();return}
+  startRec("ko-KR",{who:"chat",cont:true,fin:t=>{const a=$("cMe");a.value=(a.value?a.value+" ":"")+t}})};
+$("cReset").onclick=()=>{hist=[];save();$("cLog").innerHTML=""};
+
+/* ---------- 설정 ---------- */
+$("setBtn").onclick=()=>{$("keyIn").value=key;$("keyStat").textContent=key?("저장된 키 있음"+(model?" · 모델: "+model:"")):"아직 키가 없어요.";$("dlg").showModal()};
+$("keySave").onclick=async()=>{
+  const k=$("keyIn").value.trim();if(!k){$("keyStat").textContent="키를 붙여넣어 주세요.";return}
+  $("keyStat").textContent="확인 중…";$("keySave").disabled=true;
+  try{const m=await pickModel(k);key=k;model=m;put("gkey",k);put("gmodel",m);$("keyStat").textContent="연결됐어요 · 모델: "+m;warn("");setTimeout(()=>$("dlg").close(),900)}
+  catch(e){$("keyStat").textContent=[400,401,403].includes(e&&e.code)?"키가 맞지 않아요. 다시 복사해 주세요.":errMsg(e)}
+  $("keySave").disabled=false;
+};
+$("keyDel").onclick=()=>{key="";model="";put("gkey",null);put("gmodel",null);$("keyIn").value="";$("keyStat").textContent="키를 지웠어요."};
+if(!key)setTimeout(()=>$("setBtn").click(),300);
+
+/* ---------- 설치 ---------- */
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("instBtn").hidden=false});
+$("instBtn").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$("instBtn").hidden=true}};
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(!standalone&&/iphone|ipad/i.test(navigator.userAgent)){$("instBtn").hidden=false;$("instBtn").onclick=()=>warn("아이폰: 사파리 아래쪽 공유 버튼 → '홈 화면에 추가'를 누르면 앱처럼 설치됩니다.")}
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
